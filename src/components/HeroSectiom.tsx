@@ -4,11 +4,16 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { IoMdArrowForward } from "react-icons/io";
 
-// One image per page. About uses the services image for now:
-// change its path to your own file.
+// Images: now used as the poster, the frame shown while a video loads,
+// and inside the About puzzle pieces
 import servicesBg from "../assets/background.gif";
 import homeBg from "../assets/home background.gif";
-import aboutBg from "../assets/About Us.gif"; // TODO: about image
+import aboutBg from "../assets/About Us.gif";
+
+// Videos: these replace the images once they load
+import servicesVideo from "../assets/services.mp4";
+import homeVideo from "../assets/home.mp4";
+import aboutVideo from "../assets/about.mp4";
 
 gsap.registerPlugin(useGSAP);
 
@@ -16,7 +21,8 @@ export type HeroVariant = "home" | "services" | "about";
 
 type HeroContent = {
   animation: "none" | "splash" | "puzzle";
-  image: string;
+  image: string; // poster frame + puzzle pieces
+  video: string; // plays in place of the image
   imagePosition: string; // Tailwind class: which part of the picture stays visible
   title: ReactNode;
   text?: ReactNode; // optional paragraph under the heading
@@ -27,6 +33,7 @@ const HEROES: Record<HeroVariant, HeroContent> = {
   home: {
     animation: "none",
     image: homeBg,
+    video: homeVideo,
     imagePosition: "object-center",
     title: (
       <>
@@ -45,6 +52,7 @@ const HEROES: Record<HeroVariant, HeroContent> = {
   services: {
     animation: "splash",
     image: servicesBg,
+    video: servicesVideo,
     imagePosition: "object-right",
     title: (
       <>
@@ -63,6 +71,7 @@ const HEROES: Record<HeroVariant, HeroContent> = {
   about: {
     animation: "puzzle",
     image: aboutBg,
+    video: aboutVideo,
     imagePosition: "object-center",
     title: "About us",
   },
@@ -145,7 +154,7 @@ const playSplash = (hero: HTMLDivElement) => {
     },
     0,
   )
-    // 2. The image settles back gently from slightly zoomed
+    // 2. The picture settles back gently from slightly zoomed
     .from(".hero-img", { scale: 1.2, duration: 6, ease: "power2.out" }, 0);
 
   // 3. Droplets drift out from the impact point, then sink and fade.
@@ -217,7 +226,7 @@ const playPuzzle = (hero: HTMLDivElement) => {
     duration: PUZZLE_DURATION,
     ease: "power3.out",
     stagger: { each: PUZZLE_GAP, from: "random" },
-    // Complete: swap back to the single picture, so no seams are left
+    // Complete: swap back to the real picture (the video), so no seams are left
     onComplete: () => {
       gsap.set(whole, { autoAlpha: 1 });
       gsap.set(puzzle, { autoAlpha: 0 });
@@ -239,6 +248,7 @@ const Hero = ({
   variant,
   animation,
   image,
+  video,
   imagePosition,
   title,
   text,
@@ -273,16 +283,33 @@ const Hero = ({
     { scope: heroRef },
   );
 
-  // The picture and its overlays, used by the whole background and by each piece
-  const picture = (
+  // The picture and its overlays.
+  // useVideo = true: the real background, which plays the video.
+  // useVideo = false: the still image, used for the 20 puzzle pieces
+  // (20 videos playing at once would make the page stutter).
+  const renderPicture = (useVideo: boolean) => (
     <>
-      <img
-        src={image}
-        alt=""
-        className={`hero-img absolute inset-0 h-full w-full object-cover ${imagePosition}`}
-      />
+      {useVideo ? (
+        <video
+          src={video}
+          poster={image}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          className={`hero-img absolute inset-0 h-full w-full object-cover ${imagePosition}`}
+        />
+      ) : (
+        <img
+          src={image}
+          alt=""
+          className={`hero-img absolute inset-0 h-full w-full object-cover ${imagePosition}`}
+        />
+      )}
 
-      {/* Green overlays: Services only. Home and About show the plain image */}
+      {/* Green overlays: Services only. Home and About show the plain picture */}
       {variant === "services" && (
         <>
           {/* Phones and small tablets: even dark green overlay, because the text
@@ -304,8 +331,8 @@ const Hero = ({
         isPuzzle ? "bg-[#00221B]" : ""
       }`}
     >
-      {/* Background group: the picture and its overlays move together */}
-      <div className="hero-bg absolute inset-0">{picture}</div>
+      {/* Background group: the video and its overlays move together */}
+      <div className="hero-bg absolute inset-0">{renderPicture(true)}</div>
 
       {/* Puzzle pieces: About only, visible just while the puzzle is being fixed.
           Each piece is a full copy of the background, cut down to one rectangle */}
@@ -329,7 +356,7 @@ const Hero = ({
                   transformOrigin: `${(col + 0.5) * w}% ${(row + 0.5) * h}%`,
                 }}
               >
-                {picture}
+                {renderPicture(false)}
               </div>
             );
           })}
