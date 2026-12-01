@@ -19,12 +19,13 @@ const links = [
   { to: "/contact", label: "Contact" },
 ];
 
-// Dropdown items: add or remove entries here and they animate automatically
+// Dropdown items: add or remove entries here and they animate automatically.
+// Each one goes to its own section on the Services page (the part after # is that section's id)
 const services = [
-  { to: "/services", label: "Air Freight" },
-  { to: "/services", label: "Sea Freight" },
-  { to: "/services", label: "Road Haulage" },
-  { to: "/services", label: "Express Courier" },
+  { to: "/services#air-freight", label: "Air Freight" },
+  { to: "/services#sea-freight", label: "Sea Freight" },
+  { to: "/services#haulage", label: "Road Haulage" },
+  { to: "/services#express-courier", label: "Express Courier" },
 ];
 
 /**
@@ -209,8 +210,6 @@ const NavBar = () => {
   // The contact page gets a white navbar with dark text
   const { pathname } = useLocation();
   const isContact = pathname.replace(/\/+$/, "") === "/contact";
-  // Home on mobile: only the hamburger, on the left. Everything else is inside it
-  const isHome = pathname === "/";
 
   usePour(menuOpen, menuRef, ".m-item");
   usePour(mobileServices, subRef, ".sub-item", false);
@@ -240,11 +239,9 @@ const NavBar = () => {
       }`}
     >
       <div className="flex h-full items-center justify-between px-4 sm:px-8 lg:px-14 xl:px-20 3xl:px-18">
-        <NavLink
-          to="/"
-          onClick={closeMenu}
-          className={isHome ? "hidden md:block" : ""}
-        >
+        {/* On mobile (every page) only the hamburger shows, on the left.
+            The logo appears from 768px up */}
+        <NavLink to="/" onClick={closeMenu} className="hidden md:block">
           {isContact ? (
             // Green logo: the SVG is used as a stencil over a green box.
             // The invisible img inside only gives the box the logo's size
@@ -292,10 +289,11 @@ const NavBar = () => {
             )}
           </ul>
 
+          {/* Hidden on mobile on every page: the same button is inside the mobile menu */}
           <NavLink
             to="/contact"
             onClick={closeMenu}
-            className={`${isHome ? "hidden md:flex" : "flex"} h-11.5 w-35.75 items-center justify-center gap-3.5 rounded-[3px] px-4.75 py-[14.5px] text-center text-xs font-bold ${
+            className={`hidden md:flex h-11.5 w-35.75 items-center justify-center gap-3.5 rounded-[3px] px-4.75 py-[14.5px] text-center text-xs font-bold ${
               isContact ? "bg-[#06472F] text-white" : "bg-white text-[#053724]"
             }`}
           >
@@ -306,15 +304,14 @@ const NavBar = () => {
             </span>
           </NavLink>
 
-          {/* Mobile menu button: only below 768px. -ml-6 trims the wide gap-9 beside
-              "Contact us", so it isn't needed on Home */}
+          {/* Mobile menu button: only below 768px, on the left of the bar */}
           <button
             type="button"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => (menuOpen ? closeMenu() : setMenuOpen(true))}
-            className={`${isHome ? "" : "-ml-6"} flex h-11.5 w-11.5 shrink-0 items-center justify-center rounded-[3px] border text-xl md:hidden ${
+            className={`flex h-11.5 w-11.5 shrink-0 items-center justify-center rounded-[3px] border text-xl md:hidden ${
               isContact ? "border-[#053724]/20" : "border-white/23"
             }`}
           >
@@ -396,19 +393,17 @@ const NavBar = () => {
             </NavLink>
           </li>
 
-          {/* Home only: the "Contact us" button lives inside the menu */}
-          {isHome && (
-            <li className="m-item py-3">
-              <NavLink
-                to="/contact"
-                onClick={closeMenu}
-                className="flex h-11.5 w-full items-center justify-center gap-3.5 rounded-[3px] bg-white text-xs font-bold text-[#053724]"
-              >
-                Contact us
-                <IoMdArrowForward aria-hidden="true" />
-              </NavLink>
-            </li>
-          )}
+          {/* The "Contact us" button lives inside the menu on every page */}
+          <li className="m-item py-3">
+            <NavLink
+              to="/contact"
+              onClick={closeMenu}
+              className="flex h-11.5 w-full items-center justify-center gap-3.5 rounded-[3px] bg-white text-xs font-bold text-[#053724]"
+            >
+              Contact us
+              <IoMdArrowForward aria-hidden="true" />
+            </NavLink>
+          </li>
         </ul>
       </div>
     </nav>

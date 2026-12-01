@@ -13,28 +13,57 @@ const heroByPath: Record<string, HeroVariant> = {
 };
 
 export default function RootLayout() {
-  const { pathname } = useLocation();
+  // hash = the part after # (for example "#air-freight")
+  // key changes on every navigation, so tapping the same link twice still scrolls
+  const { pathname, hash, key } = useLocation();
   // Treat "/about/" the same as "/about"
   const path = pathname.replace(/\/+$/, "") || "/";
   const heroVariant = heroByPath[path];
 
-  // Scroll back to the top whenever the page changes
+  // No hash: scroll back to the top whenever the page changes.
+  // With a hash (like /services#air-freight): scroll to that section instead.
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (!hash) {
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    // Start from the top so the glide always runs the same way, even when
+    // coming from another page
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+
+    const id = decodeURIComponent(hash.slice(1));
+    const goToSection = () =>
+      document
+        .getElementById(id)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    // First try once the page has rendered. Second try after the pictures have
+    // loaded, in case the layout shifted and the first scroll landed a little off.
+    const first = window.setTimeout(goToSection, 150);
+    const second = window.setTimeout(goToSection, 700);
+
+    return () => {
+      window.clearTimeout(first);
+      window.clearTimeout(second);
+    };
+  }, [pathname, hash, key]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="relative flex min-h-screen w-full flex-col overflow-x-clip">
       <TopBar />
       <NavBar />
       {heroVariant && <Hero variant={heroVariant} />}
 
       {/* flex-1 pushes the footer to the bottom on short pages */}
-      <main className="flex-1">
+      <main className="w-full flex-1">
         <Outlet />
       </main>
 
-      <Footer />
+      {/* shrink-0 stops the footer from being squeezed to zero height */}
+      <div className="shrink-0">
+        <Footer />
+      </div>
     </div>
   );
 }
