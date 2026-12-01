@@ -3,17 +3,17 @@ import { TbHeadsetFilled } from "react-icons/tb";
 import email from "../assets/contact email.svg";
 import phone from "../assets/contact phone.svg";
 import clock from "../assets/hours.svg";
-import form from "../assets/form.svg";
+import form from "../assets/form.webp";
 import {
   IoIosArrowRoundForward,
   IoMdCheckmarkCircle,
   IoMdClose,
 } from "react-icons/io";
-import contact from "../assets/contact us.png";
+import contact from "../assets/contact us.webp";
 import { SlLocationPin } from "react-icons/sl";
-import nigeria from "../assets/nigeria  map2.svg";
-import uk from "../assets/uk map.svg";
-import warehouse from "../assets/warehouse map.svg";
+import nigeria from "../assets/nigeria  map2.webp";
+import uk from "../assets/uk map.webp"
+import warehouse from "../assets/warehouse map.webp";
 import { RxArrowTopRight } from "react-icons/rx";
 import flag from "../assets/nigeria flag.svg";
 import ukk from "../assets/ukk.svg";

@@ -6,9 +6,9 @@ import { IoMdArrowForward } from "react-icons/io";
 
 // Images: now used as the poster, the frame shown while a video loads,
 // and inside the About puzzle pieces
-import servicesBg from "../assets/background.gif";
-import homeBg from "../assets/home background.gif";
-import aboutBg from "../assets/About Us.gif";
+import servicesBg from "../assets/background.webp";
+import homeBg from "../assets/home background.webp";
+import aboutBg from "../assets/About Us.webp";
 
 // Videos: these replace the images once they load
 import servicesVideo from "../assets/services.mp4";
