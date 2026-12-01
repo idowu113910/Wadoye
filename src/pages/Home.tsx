@@ -193,6 +193,8 @@ const STAT_ANIMS = ["stat-one", "stat-two", "stat-three"];
 const ICON_ANIMS = ["icon-one", "icon-two", "icon-three"];
 const LABEL_ANIMS = ["label-one", "label-two", "label-three"];
 
+// Every logo has its own anim name, which is also used as its React key, so no
+// two logos ever share a key. Change the alt text to match what each logo shows.
 const logos = [
   { src: dun, alt: "Dun accreditation", anim: "logo-dun" },
   { src: fdb, alt: "FDB accreditation", anim: "logo-fdb" },
@@ -201,8 +203,8 @@ const logos = [
   { src: cert, alt: "Certification", anim: "logo-cert" },
   { src: code, alt: "Code accreditation", anim: "logo-code" },
   { src: bifa, alt: "BIFA accreditation", anim: "logo-bifa" },
-  { src: force, alt: "BIFA accreditation", anim: "logo-bifa" },
-  { src: elitee, alt: "BIFA accreditation", anim: "logo-bifa" },
+  { src: force, alt: "Force accreditation", anim: "logo-force" },
+  { src: elitee, alt: "Elite member accreditation", anim: "logo-elitee" },
 ];
 
 const Home = () => {
@@ -744,21 +746,24 @@ const Home = () => {
         />
 
         {/* This box opens like a slit sliding apart when you scroll to it.
-              1308 x 574 on large screens, centred */}
+              1308 x 574 on large screens, centred.
+              bg-[#06301F] is the dark green that shows until the picture has loaded,
+              so the box is never grey. */}
         <div
           data-box
-          className="relative mx-auto flex min-h-[24rem] w-full max-w-[1308px] items-center overflow-hidden rounded-[20px] sm:min-h-[26rem] lg:min-h-[574px]"
+          className="relative mx-auto flex min-h-[24rem] w-full max-w-[1308px] items-center overflow-hidden rounded-[20px] bg-[#06301F] sm:min-h-[26rem] lg:min-h-[574px]"
         >
-          {/* The cargo video fills the box, behind the text */}
-          <video
+          {/* The cargo picture fills the box, behind the text. It is an animated .webp,
+              which an <img> plays by itself (a <video> tag cannot play a .webp, which is
+              why the box looked grey before). data-part="video" is kept, so the zoom
+              animation still finds it. object-cover fills the box on every screen size. */}
+          <img
             data-part="video"
             src={cargo}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
+            alt=""
             aria-hidden="true"
+            loading="lazy"
+            decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
           />
 
