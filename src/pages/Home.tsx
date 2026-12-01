@@ -25,7 +25,7 @@ import code from "../assets/code.webp";
 import bifa from "../assets/BIFA.webp";
 import force from "../assets/force.svg";
 import elitee from "../assets/Elite4.svg";
-import cargo from "../assets/cargo.mp4";
+import cargo from "../assets/cargo.webp";
 import { RxDotFilled } from "react-icons/rx";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);

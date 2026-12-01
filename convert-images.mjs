@@ -4,7 +4,8 @@ import { existsSync, statSync } from "node:fs";
 
 const folder = "src/assets";
 
-// [file name, largest width needed in pixels]
+// [file name, largest width needed in pixels, file type, animated?]
+// File type and animated? are optional: they default to "svg" and false.
 const files = [
   // Services page and cards
   ["Air freight", 1400],
@@ -26,10 +27,13 @@ const files = [
   ["Cert", 400],
   ["code", 400],
   ["BIFA", 400],
+
+  // Services page: the animated cargo picture (keeps every frame)
+  ["cargo", 1200, "gif", true],
 ];
 
-for (const [name, width] of files) {
-  const input = `${folder}/${name}.svg`;
+for (const [name, width, ext = "svg", animated = false] of files) {
+  const input = `${folder}/${name}.${ext}`;
   const output = `${folder}/${name}.webp`;
 
   if (!existsSync(input)) {
@@ -38,18 +42,31 @@ for (const [name, width] of files) {
   }
 
   try {
-    await sharp(input, { density: 144, unlimited: true })
-      .resize({
-        width,
-        height: width,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 85 })
-      .toFile(output);
+    if (animated) {
+      // Animated pictures: keep all the frames and only set the width.
+      // (Setting a height as well would squash the frames together.)
+      await sharp(input, { animated: true, limitInputPixels: false })
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 70, effort: 4 })
+        .toFile(output);
+    } else {
+      await sharp(input, { density: 144, unlimited: true })
+        .resize({
+          width,
+          height: width,
+          fit: "inside",
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 85 })
+        .toFile(output);
+    }
 
-    const kb = Math.round(statSync(output).size / 1024);
-    console.log(`DONE  ${output} (${kb} KB)`);
+    const size = statSync(output).size;
+    const label =
+      size > 1024 * 1024
+        ? `${(size / 1024 / 1024).toFixed(1)} MB`
+        : `${Math.round(size / 1024)} KB`;
+    console.log(`DONE  ${output} (${label})`);
   } catch (error) {
     console.log(`FAIL  ${input}  ${error.message}`);
   }
