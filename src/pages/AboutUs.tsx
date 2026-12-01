@@ -37,7 +37,8 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 //                       "open" (a box that opens like a slit; data-radius = its corner radius)
 //   data-stagger="name" its children appear one after another, in the style named in STAGGERS
 // "d" is true on desktop (1024px and up), where things slide sideways. On phones and
-// tablets they come from below, so nothing pushes the page sideways.
+// tablets they come from below, so nothing pushes the page sideways, and stacked
+// cards each animate as you reach them.
 // ---------------------------------------------------------------------------
 
 type Effect = { from: gsap.TweenVars; to: gsap.TweenVars; start?: string };
@@ -99,6 +100,12 @@ const EFFECTS: Record<string, (d: boolean) => Effect> = {
   rise: () => ({
     from: { y: 50, opacity: 0 },
     to: { y: 0, opacity: 1, duration: 1, ease: "power3.out" },
+  }),
+  // Accreditations heading: grows while rising (no real blur, which can stutter)
+  "blur-rise": () => ({
+    from: { y: 40, scale: 0.92, opacity: 0, transformOrigin: "left bottom" },
+    to: { y: 0, scale: 1, opacity: 1, duration: 1.1, ease: "power3.out" },
+    start: "top 90%",
   }),
   "wipe-up": () => ({
     from: { clipPath: "inset(100% 0% 0% 0%)" },
@@ -277,6 +284,9 @@ const AboutUs = () => {
       mm.add(
         {
           desktop: "(min-width: 1024px)",
+          // Needed: GSAP only runs this function when at least one line here
+          // matches. Without it, phones and tablets got no animation at all.
+          smallScreen: "(max-width: 1023.98px)",
           reduceMotion: "(prefers-reduced-motion: reduce)",
         },
         (context) => {
@@ -316,9 +326,8 @@ const AboutUs = () => {
               return;
             }
 
-            // Dark stripes slide sideways slowly, following the scroll bar (desktop only)
+            // Dark stripes slide sideways slowly, following the scroll bar
             if (name === "drift") {
-              if (!desktop) return;
               gsap.fromTo(
                 el,
                 { xPercent: -6 },
@@ -339,6 +348,24 @@ const AboutUs = () => {
             // A box that opens: a thin slit stretches across, then slides open
             if (name === "open") {
               const r = el.dataset.radius ?? "24px";
+
+              // A tall box (stacked on a phone) opens downwards from its top edge,
+              // because its middle can still be below the screen
+              if (!desktop && el.offsetHeight > window.innerHeight * 0.7) {
+                gsap.fromTo(
+                  el,
+                  { clipPath: `inset(0% 0% 100% 0% round ${r})` },
+                  {
+                    clipPath: `inset(0% 0% 0% 0% round ${r})`,
+                    duration: 1.2,
+                    ease: "power2.out",
+                    clearProps: "clipPath",
+                    scrollTrigger: trigger(el, "top 85%"),
+                  },
+                );
+                return;
+              }
+
               gsap
                 .timeline({ scrollTrigger: trigger(el, "top 80%") })
                 .fromTo(
@@ -375,10 +402,27 @@ const AboutUs = () => {
             const def = STAGGERS[el.dataset.stagger ?? ""]?.(desktop);
             if (!def) return;
 
-            gsap.fromTo(Array.from(el.children), def.from, {
-              ...def.to,
-              clearProps: "all",
-              scrollTrigger: trigger(el, "top 88%"),
+            const children = Array.from(el.children);
+
+            // Desktop: the children are side by side, so one trigger starts them all
+            if (desktop) {
+              gsap.fromTo(children, def.from, {
+                ...def.to,
+                clearProps: "all",
+                scrollTrigger: trigger(el, "top 88%"),
+              });
+              return;
+            }
+
+            // Phones and tablets: they are stacked, so each one animates when it
+            // reaches the screen, not while it is still out of sight below
+            children.forEach((child) => {
+              gsap.fromTo(child, def.from, {
+                ...def.to,
+                stagger: 0,
+                clearProps: "all",
+                scrollTrigger: trigger(child, "top 92%"),
+              });
             });
           });
         },
@@ -501,7 +545,7 @@ const AboutUs = () => {
             {cards.map((card) => (
               <div
                 key={card.id}
-                className="flex w-full flex-col gap-[14.6px] rounded-[22px] border-t border-white/24 bg-white p-6 shadow-[0_18px_40px_0_rgba(0,0,0,0.09)] backdrop-blur-[12.5px] sm:w-auto sm:min-w-0 sm:flex-1 lg:min-h-[clamp(300px,23.6vw,408px)] lg:max-w-[484px] xl:p-8.75"
+                className="flex w-full flex-col gap-[14.6px] rounded-[22px] border-t border-white/24 bg-white p-6 shadow-[0_18px_40px_0_rgba(0,0,0,0.09)] sm:w-auto sm:min-w-0 sm:flex-1 lg:min-h-[clamp(300px,23.6vw,408px)] lg:max-w-[484px] xl:p-8.75"
               >
                 <img
                   src={card.icon}

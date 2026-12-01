@@ -9,7 +9,7 @@ import sea from "../assets/Sea freight.svg";
 import Aviation from "../assets/Aviation support.svg";
 import packing from "../assets/pick.svg";
 import ex from "../assets/ex.svg";
-import cargo from "../assets/cargo.gif";
+import cargo from "../assets/cargo.webp";
 import { RxDotFilled } from "react-icons/rx";
 import { IoIosArrowRoundForward } from "react-icons/io";
 
@@ -30,7 +30,14 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 // false: parts that are already on screen when the page opens simply show, with no
 //        animation. Only the parts you scroll down to animate.
 // true:  the parts on the first screen also animate when the page loads.
-const ANIMATE_FIRST_SCREEN = false;
+const ANIMATE_FIRST_SCREEN = true;
+
+// true:  people whose phone or computer is set to "reduce motion" (iOS: Reduce
+//        Motion, Android: Remove animations, Windows: Show animations off) see
+//        the page with no animation. This is the accessible choice.
+// false: everyone sees the animations. Set it to false only to test on a phone
+//        that has that setting turned on.
+const RESPECT_REDUCED_MOTION = true;
 
 type Effect = { from: gsap.TweenVars; to: gsap.TweenVars; start?: string };
 
@@ -238,9 +245,16 @@ const Home = () => {
 
       const mm = gsap.matchMedia();
 
+      // IMPORTANT: gsap.matchMedia() only runs the function below when at least
+      // one of these conditions is true. "desktop" and "mobile" together cover
+      // every possible screen width, so the animations always run: on phones,
+      // tablets and desktops. (With only "desktop" and "reduceMotion", a phone
+      // matched nothing, so nothing animated there at all.)
+      // "desktop" is the same breakpoint as Tailwind's lg: (1024px).
       mm.add(
         {
           desktop: "(min-width: 1024px)",
+          mobile: "(max-width: 1023.98px)",
           reduceMotion: "(prefers-reduced-motion: reduce)",
         },
         (context) => {
@@ -250,7 +264,7 @@ const Home = () => {
           >;
 
           // People who prefer reduced motion see the page with no animation
-          if (reduceMotion) return;
+          if (reduceMotion && RESPECT_REDUCED_MOTION) return;
 
           const q = (selector: string) =>
             gsap.utils.toArray<HTMLElement>(selector, root);
@@ -265,14 +279,16 @@ const Home = () => {
             toggleActions: "play none none none",
           });
 
-          // True when a part is already on screen (past its trigger line) as the page opens.
-          // Those parts are left alone, so nothing animates until you actually scroll.
+          // True when a part sits on the first screen of the page (past its trigger line
+          // when the page is at the very top). Those parts are left alone when
+          // ANIMATE_FIRST_SCREEN is false.
+          // The position is measured from the top of the page, not from where the visitor
+          // is scrolled right now, so arriving from a scrolled page changes nothing.
           const onScreenAtLoad = (el: Element, start: string) => {
             if (ANIMATE_FIRST_SCREEN) return false;
             const percent = Number(start.match(/(\d+)%/)?.[1] ?? 85) / 100;
-            return (
-              el.getBoundingClientRect().top < window.innerHeight * percent
-            );
+            const topOfPage = el.getBoundingClientRect().top + window.scrollY;
+            return topOfPage < window.innerHeight * percent;
           };
 
           q("[data-rv]").forEach((el) => {
@@ -292,17 +308,19 @@ const Home = () => {
               return;
             }
 
-            // Cargo picture drifts slowly while you scroll past (follows the scroll bar)
+            // Cargo picture drifts slowly while you scroll past (follows the scroll bar).
+            // Runs on every screen size: a little more movement on desktop, a gentler
+            // drift on phones and tablets. It only moves and scales (no repainting).
             if (name === "parallax") {
-              // Desktop only: moving a large GIF while scrolling is too heavy for phones
-              if (!desktop) return;
+              const travel = desktop ? 5 : 3;
+              const zoom = desktop ? 1.12 : 1.08;
 
               gsap.fromTo(
                 el,
-                { yPercent: -5, scale: 1.12 },
+                { yPercent: -travel, scale: zoom },
                 {
-                  yPercent: 5,
-                  scale: 1.12,
+                  yPercent: travel,
+                  scale: zoom,
                   force3D: true,
                   ease: "none",
                   scrollTrigger: {
@@ -409,12 +427,14 @@ const Home = () => {
         },
       );
 
-      // Re-measure as pictures finish loading, so the triggers fire in the right places.
-      // This also works when you arrive from another page of the site.
+      // Re-measure whenever something that changes the layout finishes loading, so every
+      // trigger fires in the right place on every screen size: pictures, fonts, and the
+      // window itself. Several loads close together cause only one re-measure.
+      let alive = true;
       let timer = 0;
       const refresh = () => {
+        if (!alive) return;
         window.clearTimeout(timer);
-        // Wait for a short pause, so several pictures cause only one re-measure
         timer = window.setTimeout(() => ScrollTrigger.refresh(), 200);
       };
 
@@ -424,9 +444,20 @@ const Home = () => {
           img.addEventListener("load", refresh, { once: true });
       });
 
+      // Fonts load late and change the text sizes, which moves everything below
+      document.fonts?.ready.then(refresh);
+      window.addEventListener("load", refresh, { once: true });
+      // Turning the phone sideways changes the layout without always firing a resize
+      window.addEventListener("orientationchange", refresh);
+      // And once right after the page opens, after the scroll-to-top has happened
+      refresh();
+
       return () => {
+        alive = false;
         window.clearTimeout(timer);
         images.forEach((img) => img.removeEventListener("load", refresh));
+        window.removeEventListener("load", refresh);
+        window.removeEventListener("orientationchange", refresh);
         mm.revert();
       };
     },
